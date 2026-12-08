@@ -5,16 +5,20 @@
  *   Use the easy interface: global init -> easy init -> setopt ->
  *   perform -> cleanup.
  *
- * SPEC
- *   ./ex2 <url>
- *   - curl_global_init( CURL_GLOBAL_DEFAULT ), then curl_easy_init().
- *   - Set CURLOPT_URL to argv[1].
- *   - Set CURLOPT_WRITEFUNCTION to write_cb. write_cb just adds
- *     size * nmemb to the total pointed to by userdata and returns
- *     size * nmemb. Set CURLOPT_WRITEDATA to &total.
- *   - curl_easy_perform(). If it doesn't return CURLE_OK, print
- *     curl_easy_strerror( res ).
- *   - Print "downloaded <total> bytes", then clean up.
+ * WHAT THE PROGRAM SHOULD DO
+ *   ./ex2 <url>   downloads the page and prints
+ *     downloaded <N> bytes
+ *   (it does NOT print the page itself). On failure, print curl's
+ *   error message instead.
+ *
+ * THINGS TO FIGURE OUT
+ *   - libcurl calls YOUR write_cb every time a chunk of data arrives.
+ *     curl fills in all four arguments. The last one, userdata, is
+ *     whatever pointer you gave it with CURLOPT_WRITEDATA.
+ *   - So: give curl a pointer to a counter in main, and have write_cb
+ *     add each chunk's size to it.
+ *   - What must write_cb return so curl knows it handled the chunk?
+ *   - How do you turn a CURLcode into a readable message?
  *
  * COMPILE / RUN
  *   gcc -Wall -Wextra -g ex2_curl_get.c -o ex2 -lcurl
@@ -27,37 +31,16 @@
 size_t write_cb( char *ptr, size_t size, size_t nmemb, void *userdata );
 
 int main( int argc, char **argv ) {
-    if (argc != 2) {
+    if ( argc != 2 ) {
+        fprintf( stderr, "Usage: %s <url>\n", argv[0] );
         return 1;
     }
-    char *path = argv[1];
-    CURL *curl;
-    CURLcode res;
-    ssize_t total = 0;
-
-    curl_global_init(CURL_GLOBAL_DEFAULT);
-
-    curl = curl_easy_init();
-    if (curl) {
-        curl_easy_setopt(curl, CURLOPT_URL, path);
-        curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_cb);
-        curl_easy_setopt(curl, CURLOPT_WRITEDATA, &total);
-
-        res = curl_easy_perform(curl);
-        if (res != CURLE_OK) {
-            perror("curl error");
-        } else {
-            printf("downloaded %zu bytes\n", total); 
-        }
-        curl_easy_cleanup(curl);
-    }
-    curl_global_cleanup();
+    /* TODO */
     return 0;
 }
 
 size_t write_cb( char *ptr, size_t size, size_t nmemb, void *userdata ) {
-    size_t chunk = size * nmemb;          // how many bytes arrived this time
-    size_t *total = (size_t *) userdata;  // userdata is really &total from main
-    *total += chunk;                      // add to main's counter
-    return chunk;       
+    /* TODO */
+    (void) ptr; (void) size; (void) nmemb; (void) userdata;
+    return 0;
 }

@@ -5,19 +5,21 @@
  *   Use shmget / shmat / shmdt / shmctl so a child can hand a result back
  *   to its parent.
  *
- * SPEC
- *   - id = shmget( IPC_PRIVATE, sizeof( int ), IPC_CREAT | 0600 )
- *   - int *shared = shmat( id, NULL, 0 ); set *shared = 0.
- *   - Fork.
- *   - Child: set *shared = 252, shmdt( shared ), exit(0).
- *   - Parent: wait(NULL), print "parent sees <*shared>",
- *     then shmdt( shared ) and shmctl( id, IPC_RMID, NULL ).
+ * WHAT THE PROGRAM SHOULD DO
+ *   Create a shared int, set it to 0, then fork. The child stores 252 in
+ *   it and exits. The parent waits, then prints   parent sees 252
+ *   and cleans up so the segment doesn't linger (check with  ipcs -m).
+ *
+ * THINGS TO FIGURE OUT
+ *   - Create and attach the segment before or after fork?
+ *   - How big does the segment need to be?
+ *   - Detaching and removing are different things. Who should do which?
  *
  * COMPILE / RUN
  *   gcc -Wall -Wextra -g ex2_shared_memory.c -o ex2
  *   ./ex2
  *
- * QUESTION
+ * QUESTIONS
  *   In Lecture 5 ex1 the child's change to x was NOT seen by the parent.
  *   Why is this one different?
  */
@@ -31,24 +33,6 @@
 #include <sys/wait.h>
 
 int main( void ) {
-    int shmid = shmget(IPC_PRIVATE, sizeof(int), IPC_CREAT | 0600);
-    int *shared = shmat(shmid, NULL, 0);
-    *shared = 0;
-
-    pid_t pid = fork();
-    if (pid > 0) {
-        wait(NULL);
-        printf("Parent sees: %d\n", *shared);
-        shmdt(shared);
-    } else if (pid == 0) {
-        *shared = 252;
-        shmdt(shared);
-        exit(0);
-    } else {
-        shmdt(shared);
-        shmctl(shmid, IPC_RMID, NULL);
-        return 1;
-    }
-    shmctl(shmid, IPC_RMID, NULL);
+    /* TODO */
     return 0;
 }

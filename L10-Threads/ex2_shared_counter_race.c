@@ -23,7 +23,6 @@
 
 #include <stdio.h>
 #include <pthread.h>
-#include <stdlib.h>
 
 #define ITERATIONS 1000000
 
@@ -32,21 +31,12 @@ long counter = 0;
 void *increment( void *arg );
 
 int main( void ) {
-    pthread_t *p_tids = malloc(sizeof(pthread_t) * 2);
-    for (int i = 0; i < 2; i++) {
-        pthread_create(p_tids+i, NULL, increment, NULL);
-    }
-    for (int i = 0; i < 2; i++) {
-        pthread_join(p_tids[i], NULL);
-    }
-    printf("Expected: %d, Actual: %ld\n", 2 * ITERATIONS, counter);
-    free(p_tids);
+    /* TODO */
     return 0;
 }
 
 void *increment( void *arg ) {
-    for (int i = 0; i < ITERATIONS; i++) {
-        counter++;
-    }
+    /* TODO */
+    (void) arg;
     return NULL;
 }

@@ -4,16 +4,23 @@
  * GOAL
  *   Practice fopen/fclose, fprintf and fscanf.
  *
- * TASKS
- *   1. write_squares(): open "results.dat" in "w" mode and write the lines
+ * WHAT THE PROGRAM SHOULD DO
+ *   1. write_squares() creates "results.dat" containing one line per
+ *      number from 1 to 10, the number and its square separated by a comma:
  *        1,1
  *        2,4
  *        ...
  *        10,100
- *   2. read_squares(): open "results.dat" in "r" mode and loop while
- *        fscanf( fp, "%d,%d\n", &i, &sq ) == 2
- *      printing "i: <i>, squared: <sq>".
- *   3. In both functions, check that fopen didn't return NULL.
+ *   2. read_squares() reads that file back and prints each line as
+ *        i: 1, squared: 1
+ *
+ * THINGS TO FIGURE OUT
+ *   - Which fopen mode creates/overwrites a file? Which one reads?
+ *   - fscanf returns how many values it matched. How can you use that
+ *     to know when to stop?
+ *   - The format you write with fprintf must match the format you read
+ *     with fscanf exactly.
+ *   - What if fopen fails?
  *
  * COMPILE / RUN
  *   gcc -Wall -Wextra -g ex1_squares_file.c -o ex1
@@ -36,26 +43,8 @@ int main( void ) {
 
 void write_squares( void ) {
     /* TODO */
-    FILE *fp = fopen(FILENAME, "w");
-    if (fp == NULL) {
-        return;
-    }
-    for (int i = 1; i <= 10; i++) {
-        fprintf(fp, "%d, %d\n", i, i*i);
-    }
-    fclose(fp);
 }
 
 void read_squares( void ) {
     /* TODO */
-    FILE *fp = fopen(FILENAME, "r");
-    if (fp == NULL) {
-        return;
-    }
-    int i;
-    int sq;
-    while(fscanf( fp, "%d,%d\n", &i, &sq ) == 2) {
-        printf("i: %d, squared: %d\n", i, sq);
-    }
-    fclose(fp);
 }

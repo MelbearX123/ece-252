@@ -29,49 +29,20 @@
  */
 
 #include <stdio.h>
-#include <pthread.h>
 #include <stdlib.h>
+#include <pthread.h>
 
 #define N 4
-
-struct thread_args {
-    int num;
-};
-
-struct thread_res{
-    int square;
-};
 
 void *worker( void *arg );
 
 int main( void ) {
-    pthread_t *p_tids = malloc(sizeof(pthread_t) * N);
-    struct thread_args in_params[N];
-    struct thread_res *out_res[N];
-    for (int i = 0; i < N; i++) {
-        in_params[i].num = i;
-        pthread_create(p_tids+i, NULL, worker, in_params+i);
-    }
-
-    for (int i = 0; i < N; i++) {
-        pthread_join(p_tids[i], (void**)&out_res[i]);
-    }
-
-    int sum = 0;
-    for (int i = 0; i < N; i++) {
-        sum += out_res[i]->square;
-        free(out_res[i]);
-    }
-    printf("Sum is: %d\n", sum);
-    free(p_tids);
+    /* TODO */
     return 0;
 }
 
 void *worker( void *arg ) {
-    struct thread_args *p_in = arg;
-    struct thread_res *p_out = malloc(sizeof(struct thread_res));
-
-    p_out->square = (p_in->num) * (p_in->num);
-    printf("Num: %d, Squared: %d\n", p_in->num, p_out->square);
-    return (void *)p_out;
+    /* TODO */
+    (void) arg;
+    return NULL;
 }

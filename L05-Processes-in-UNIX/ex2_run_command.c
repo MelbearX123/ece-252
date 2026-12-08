@@ -4,19 +4,23 @@
  * GOAL
  *   Combine fork + exec + wait — the core of every shell.
  *
- * SPEC
- *   ./ex2
- *   - Fork.
- *   - Child: execlp( "ls", "ls", "-l", NULL ). If exec returns, it failed:
- *     print an error and exit(1).
- *   - Parent: wait(&status) for the child, then print
- *       "child exited with code <WEXITSTATUS(status)>"
+ * WHAT THE PROGRAM SHOULD DO
+ *   The child runs  ls -l . The parent waits for it, then prints
+ *     child exited with code <exit code>
+ *
+ * THINGS TO FIGURE OUT
+ *   - Which exec variant searches the PATH for you and takes the
+ *     arguments as a list? What must the list end with?
+ *   - If exec RETURNS at all, something went wrong. What should the
+ *     child do then?
+ *   - wait gives you a status number, but that's not the exit code
+ *     directly. Which macro pulls the exit code out of it?
  *
  * COMPILE / RUN
  *   gcc -Wall -Wextra -g ex2_run_command.c -o ex2
  *   ./ex2
  *
- * TRY
+ * QUESTIONS
  *   Change "ls" to "nosuchprogram". What exit code does the parent see?
  */
 
@@ -27,15 +31,6 @@
 #include <sys/wait.h>
 
 int main( void ) {
-    pid_t pid = fork();
-    int status;
-    if (pid > 0) {
-        wait(&status);
-        printf("child exited with code %d\n", status);
-    } else if (pid == 0) {
-        execlp( "ls", "ls", "-l", NULL );
-    } else {
-        return 1;
-    }
+    /* TODO */
     return 0;
 }

@@ -4,14 +4,19 @@
  * GOAL
  *   Use msgget / msgsnd / msgrcv / msgctl.
  *
- * SPEC
- *   - Create a queue:  msgget( IPC_PRIVATE, IPC_CREAT | 0600 )
- *   - Fork.
- *   - Child: fill in a struct msg with mtype = 1 and text "hello from child",
- *     msgsnd it, and exit(0).
- *   - Parent: msgrcv a message of type 1, print
- *       "parent got: <text>"
- *     then wait(NULL) and remove the queue with msgctl( id, IPC_RMID, NULL ).
+ * WHAT THE PROGRAM SHOULD DO
+ *   Create a private message queue, then fork.
+ *   - The child sends one message (type 1, text "hello from child") and exits.
+ *   - The parent receives it, prints   parent got: <text>
+ *     waits for the child, and removes the queue so it doesn't linger.
+ *
+ * THINGS TO FIGURE OUT
+ *   - Create the queue BEFORE forking. Why does that matter?
+ *   - The size you pass to msgsnd/msgrcv is the size of the TEXT part,
+ *     not the whole struct.
+ *   - You can't assign a string with = into a char array. How do you
+ *     copy text into m.text?
+ *   - Which msgctl command deletes the queue?
  *
  * COMPILE / RUN
  *   gcc -Wall -Wextra -g ex2_message_queue.c -o ex2
@@ -35,23 +40,5 @@ struct msg {
 
 int main( void ) {
     /* TODO */
-    int msgqid = msgget(IPC_PRIVATE, IPC_CREAT | 0600);
-    pid_t pid = fork();
-    if (pid > 0) {
-        struct msg m2;
-        msgrcv(msgqid, &m2, sizeof(m2.text), 1, 0);
-        printf("parent got: %s\n", m2.text);
-        wait(NULL);
-        msgctl(msgqid, IPC_RMID, NULL);
-
-    } else if (pid == 0) {
-        struct msg m;
-        m.mtype = 1;
-        strcpy( m.text, "hello from child" );
-        msgsnd(msgqid, &m, sizeof(m.text), 0);
-        exit(0);
-    } else {
-        return 1;
-    }
     return 0;
 }

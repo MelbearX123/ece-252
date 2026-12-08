@@ -22,6 +22,22 @@ One folder per lecture. Each folder contains:
 | 11 | [L11-Threads-and-Concurrency](L11-Threads-and-Concurrency/) | Cancellation and cleanup handlers, time slicing, Amdahl's law |
 | 12 | [L12-Concurrency-Synchronization-Atomicity](L12-Concurrency-Synchronization-Atomicity/) | Serialization, mutual exclusion, atomicity, critical sections, test-and-set |
 | 13 | [L13-Semaphores](L13-Semaphores/) | Binary and counting semaphores, mutexes, `sem_wait`/`sem_post` |
+| 14 | [L14-Synchronization-Patterns](L14-Synchronization-Patterns/) | Signalling, rendezvous, multiplex, barrier, turnstile, reusable barrier |
+| 15 | [L15-Producer-Consumer](L15-Producer-Consumer/) | Bounded buffer, `pthread_mutex_*` |
+| 16 | [L16-Readers-Writers](L16-Readers-Writers/) | Light switch, writer starvation, `pthread_rwlock_*`, search-insert-delete |
+| 17 | [L17-Deadlock](L17-Deadlock/) | Dining philosophers, four conditions, resource allocation graphs, prevention, `trylock` |
+| 18 | [L18-Deadlock-Avoidance](L18-Deadlock-Avoidance/) | Resource ordering, safe states, banker's algorithm |
+| 19 | [L19-Deadlock-Detection-Recovery](L19-Deadlock-Detection-Recovery/) | Wait-for graphs, detection algorithm, watchdogs, recovery, livelock |
+| 20 | [L20-Advanced-Concurrency-Problems](L20-Advanced-Concurrency-Problems/) | Pizza makers, barbershop, Hoth, H₂O, the scoreboard pattern |
+| 21 | [L21-Condition-Variables-Monitors-Atomics](L21-Condition-Variables-Monitors-Atomics/) | `pthread_cond_*`, monitors, GCC atomics, spinlocks |
+| 22 | [L22-Valgrind-Helgrind](L22-Valgrind-Helgrind/) | Memcheck and Helgrind |
+| 23 | [L23-Byzantine-Generals](L23-Byzantine-Generals/) | Agreement with faulty participants, vote tables |
+| 24 | [L24-Concurrency-in-File-Systems](L24-Concurrency-in-File-Systems/) | Inodes, `fcntl` record locks, `lockf`, lock files with `O_EXCL`/`rename` |
+| 25 | [L25-More-Concurrency-in-File-Systems](L25-More-Concurrency-in-File-Systems/) | Transactions, inotify, journalling (ZFS, APFS, NTFS) |
+| 26 | [L26-Async-IO-select-poll](L26-Async-IO-select-poll/) | Non-blocking sockets, `select`, `pselect`, `poll` |
+| 27 | [L27-Async-IO-cURL](L27-Async-IO-cURL/) | cURL multi interface |
+| 28 | [L28-Async-IO-AIO](L28-Async-IO-AIO/) | POSIX AIO: `aio_read`, `aio_suspend`, callbacks, `lio_listio` |
+| 29 | [L29-Event-Driven-IO-libevent](L29-Event-Driven-IO-libevent/) | libevent: event bases, events, the event loop, bufferevents |
 
 ## Setup (WSL)
 
@@ -30,7 +46,7 @@ This repo lives inside WSL at `~/projects/learn/ece-252`, so everything runs nat
 Install the tools once:
 
 ```bash
-sudo apt update && sudo apt install build-essential gdb valgrind strace libcurl4-openssl-dev netcat-openbsd
+sudo apt update && sudo apt install build-essential gdb valgrind strace libcurl4-openssl-dev libevent-dev netcat-openbsd
 ```
 
 To open the folder in VS Code from WSL, run `code .` (needs the WSL extension). From Windows Explorer the files are at `\\wsl$\Ubuntu\home\<you>\projects\learn\ece-252`.
@@ -47,9 +63,13 @@ gcc -Wall -Wextra -g ex1_something.c -o ex1
 
 Extra flags where needed:
 
-- Threads and semaphores (L10–L13): add `-pthread`
-- libcurl (L08): add `-lcurl`
+- Threads and anything with semaphores/mutexes (L10–L22, L28 ex2): add `-pthread`
+- libcurl (L08, L27): add `-lcurl`
+- POSIX AIO (L28): add `-lrt`
+- libevent (L29): add `-levent`
+
+Flags that name a library (`-lcurl`, `-lrt`, `-levent`) go **at the end** of the command, after the `.c` file.
 
 Run memory-related exercises under `valgrind --leak-check=full ./ex1` to catch leaks and invalid accesses.
 
-For the socket exercises (L07, L08), run the server in one WSL terminal and connect from a second one with `nc localhost 2520`.
+For the socket exercises (L07, L08, L26, L29), run the server in one WSL terminal and connect from a second one with `nc localhost 2520`.

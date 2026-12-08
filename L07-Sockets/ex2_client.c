@@ -4,19 +4,23 @@
  * GOAL
  *   The client side: getaddrinfo -> socket -> connect.
  *
- * SPEC
- *   ./ex2
- *   - getaddrinfo( "localhost", "2520", &hints, &res ) with
- *     hints.ai_family = AF_INET and hints.ai_socktype = SOCK_STREAM.
- *   - socket() and connect() using res->ai_addr / res->ai_addrlen.
- *   - recv() up to 99 bytes, add a '\0', print what the server sent.
- *   - close() the socket and freeaddrinfo( res ).
+ * WHAT THE PROGRAM SHOULD DO
+ *   Connect to the ex1 server on localhost port 2520, receive its greeting,
+ *   print   server says: <greeting>   and exit cleanly.
+ *
+ * THINGS TO FIGURE OUT
+ *   - getaddrinfo takes "hints" (what kind of answer you want) and gives
+ *     you back a result list. Which hint fields matter for IPv4 TCP?
+ *     What should the rest of hints be set to?
+ *   - The result has everything socket() and connect() need.
+ *   - recv gives raw bytes. What do you add before printing?
+ *   - Two things to clean up at the end.
  *
  * COMPILE / RUN
  *   gcc -Wall -Wextra -g ex2_client.c -o ex2
  *   Start ex1 in one terminal, then run ./ex2 in another.
  *
- * TRY
+ * QUESTIONS
  *   Run ./ex2 with the server stopped. What error do you get?
  */
 
@@ -29,35 +33,5 @@
 
 int main( void ) {
     /* TODO */
-    struct addrinfo hints;
-    struct addrinfo *res;
-    memset(&hints, 0, sizeof(hints));
-    hints.ai_family = AF_INET;
-    hints.ai_socktype = SOCK_STREAM;
-
-    getaddrinfo("localhost", "2520", &hints, &res);
-    int sockfd = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
-    int status = connect(sockfd, res->ai_addr, res->ai_addrlen);
-
-    char buf[100];
-    ssize_t n = recv(sockfd, buf, sizeof(buf) - 1, 0);
-    if (n > 0) {
-        buf[n] = '\0';
-        printf("server says: %s\n", buf);
-    }
-
-    close(sockfd);
-    freeaddrinfo(res);
     return 0;
 }
-/*
-This is the client side:
-We need to setup hints (tells getaddrinfo what type of)
-answer we want. We zerod everything except for family
-and socktype. It puts the answers in res.
-
-We then use the answers in res to open our socket and
-connect to it.
-
-Remember to close socket and freeaddrinfo(res) at end
-*/
