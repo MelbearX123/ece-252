@@ -39,6 +39,28 @@ struct msg {
 };
 
 int main( void ) {
-    /* TODO */
+    int msgqid = msgget(IPC_PRIVATE, 0666|IPC_CREAT);
+
+    int pid = fork();
+    if (pid > 0) {
+        //parent
+        struct msg toRec;
+        msgrcv(msgqid, &toRec, sizeof(toRec.text), 1, 0);
+        printf( "parent got: %s\n", toRec.text );
+        wait(NULL);
+        msgctl(msgqid, IPC_RMID, NULL);
+    } else if  (pid == 0) {
+        //child
+        struct msg toSend;
+        toSend.mtype = 1;
+        snprintf(toSend.text, sizeof( toSend.text ), "hello from child");
+        
+        msgsnd(msgqid, &toSend, sizeof(toSend.text), 0);
+        exit(0);
+    } else {
+        msgctl(msgqid, IPC_RMID, NULL);
+        return -1;
+    }
+
     return 0;
 }

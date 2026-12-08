@@ -31,6 +31,20 @@
 #include <sys/wait.h>
 
 int main( void ) {
-    /* TODO */
+    pid_t pid = fork();
+    if (pid < 0) {
+        return -1;
+    } else if (pid == 0) {
+        //child
+        execlp( "ls", "ls", "-l", ".", (char *) NULL );
+        // execlp( "nosuchthing.", (char *) NULL );
+        perror( "execlp" );
+        exit( 1 );
+    } else {
+        //parent
+        int status;
+        wait(&status);
+        printf( "Child exited with exit code: %d\n", WEXITSTATUS(status));
+    }
     return 0;
 }

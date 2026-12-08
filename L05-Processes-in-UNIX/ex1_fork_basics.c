@@ -33,7 +33,18 @@
 
 int main( void ) {
     int x = 10;
-    /* TODO */
-    (void) x;
+    pid_t pid = fork();
+    if (pid < 0) {
+        printf("Error");
+        return -1;
+    } else if (pid == 0) {
+        //child
+        x += 5;
+        printf("[child] pid=%ld x=%d\n", (long)getpid(), x);
+        return 0;
+    } else {
+        wait(NULL);
+        printf( "[parent] pid=%ld child=%ld x=%d\n", (long)getpid(), (long)pid, x);
+    }
     return 0;
 }

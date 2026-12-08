@@ -28,11 +28,16 @@
 static volatile sig_atomic_t quit = 0;
 
 void handler( int signo ) {
-    /* TODO */
-    (void) signo;
+    quit = 1;
 }
 
 int main( void ) {
-    /* TODO */
+    signal(SIGINT, handler);
+    while (!quit) {
+        printf("working...\n");
+        fflush(stdout);
+        sleep(1);
+    }
+    printf("Caught Ctrl-C, exiting cleanly.\n");
     return 0;
 }
