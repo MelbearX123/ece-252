@@ -24,7 +24,7 @@
 
 /* Bug 1: sum of 1..10 should be 55 */
 void bug1( void ) {
-    int total;
+    int total = 0; //BUG: total is not initialized with an initial value
     for ( int i = 1; i <= 10; i++ ) {
         total += i;
     }
@@ -34,7 +34,7 @@ void bug1( void ) {
 /* Bug 2: copy "hello" into a new heap string and print it */
 void bug2( void ) {
     const char *src = "hello";
-    char *copy = malloc( strlen( src ) );
+    char *copy = malloc( strlen( src ) + 1); //BUG: did not allocate space for null terminator
     strcpy( copy, src );
     printf( "copy = %s\n", copy );
     free( copy );
@@ -44,8 +44,8 @@ void bug2( void ) {
 void bug3( void ) {
     int *value = malloc( sizeof( int ) );
     *value = 252;
+    printf( "value = %d\n", *value ); //BUG: trying to access pointer after freeing
     free( value );
-    printf( "value = %d\n", *value );
 }
 
 int main( int argc, char **argv ) {

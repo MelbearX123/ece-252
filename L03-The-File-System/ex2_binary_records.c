@@ -67,13 +67,40 @@ void write_students( void ) {
     };
     /* TODO */
     (void) students;
+
+    FILE *fp = fopen(FILENAME, "wb");
+    if (fp == NULL) {
+        return;
+    }
+    fwrite(students, sizeof(students), 1, fp);
+    fclose(fp);
 }
 
 void read_all( void ) {
-    /* TODO */
+    FILE *fp = fopen(FILENAME, "rb");
+    if (fp == NULL) {
+        return;
+    }
+    student_t s;
+    while ( fread( &s, sizeof( student_t ), 1, fp ) == 1 ) {
+        printf( "id: %d, grade: %.1f\n", s.id, s.grade );
+    }
+
+    fclose(fp);
 }
 
 void read_one( int k ) {
-    /* TODO */
-    (void) k;
+    FILE *fp = fopen( FILENAME, "rb" );
+    if ( fp == NULL ) {
+        return;
+    }
+
+    if ( fseek( fp, (long) k * (long) sizeof( student_t ), SEEK_SET ) == 0 ) {
+        student_t s;
+        if ( fread( &s, sizeof( student_t ), 1, fp ) == 1 ) {
+            printf( "record %d -> id: %d, grade: %.1f\n", k, s.id, s.grade );
+        }
+    }
+
+    fclose( fp );
 }

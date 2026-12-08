@@ -42,9 +42,25 @@ int main( void ) {
 }
 
 void write_squares( void ) {
-    /* TODO */
+    FILE *fp = fopen( FILENAME, "w" );
+    if (fp == NULL) {
+        return;
+    }
+    for( int i = 1; i <= 10; i++ ) {
+        fprintf(fp, "%d,%d\n", i, i*i);
+    }
+    fclose(fp);
 }
 
 void read_squares( void ) {
-    /* TODO */
+    FILE *fp = fopen( FILENAME, "r");
+    if (fp == NULL) {
+        return;
+    }
+    int i;
+    int isquared;
+    while ( fscanf( fp, "%d,%d", &i, &isquared ) == 2 ) {
+        printf( "i: %d, squared: %d\n", i, isquared );
+    }
+    fclose(fp);
 }

@@ -28,22 +28,36 @@
 #include <stdlib.h>
 
 typedef struct {
-    /* TODO: fields */
+    float x;
+    float y;
 } point_t;
 
 point_t *point_new( double x, double y );
 void point_print( const char *label, const point_t *p );
 
 int main( int argc, char **argv ) {
-    /* TODO: create a and b, print them, free them */
+    double x = 5.1;
+    double y = 6.2;
+    point_t *new = point_new(x, y);
+    
+    point_print("a", new);
+
+    free(new);
+
     return 0;
 }
 
 point_t *point_new( double x, double y ) {
-    /* TODO */
-    return NULL;
+    point_t *point = malloc(sizeof(point_t));
+    if (point == NULL) {
+        return NULL;
+    }
+    point->x = x;
+    point->y = y;
+    return point;
 }
 
 void point_print( const char *label, const point_t *p ) {
     /* TODO: print "<label> = (x, y)" with 1 decimal place */
+    printf("<%s> = (%f, %f)\n", label, p->x, p->y);
 }

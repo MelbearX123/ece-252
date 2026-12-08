@@ -29,6 +29,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <string.h>
 
 #define BUF_SIZE 256
 
@@ -38,7 +39,23 @@ int main( int argc, char **argv ) {
         return 1;
     }
 
-    /* TODO */
+    int fd = open(argv[1], O_RDONLY);
+    if (fd == -1) {
+        return -1;
+    }
+
+    char *buffer = malloc(256);
+    while (1) {
+        memset(buffer, 0, 256);
+        int bytes_read = read(fd, buffer, 255);
+        if (bytes_read == 0) {
+            break;
+        }
+        printf("%s\n", buffer);
+    }
+
+    free(buffer);
+    close(fd);
 
     return 0;
 }
