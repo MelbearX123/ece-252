@@ -40,12 +40,29 @@
 
 void *worker( void *arg );
 
+static void cleanup_buffer( void *arg ) {
+    free( arg );
+}
+
 int main( void ) {
-    /* TODO */
+    pthread_t pid;
+    pthread_create(&pid, NULL, worker, NULL);
+    sleep(3);
+    pthread_cancel(pid);
     return 0;
 }
 
 void *worker( void *arg ) {
-    /* TODO */
+    int *buffer = malloc(sizeof(int) * 2);
+    if ( buffer == NULL ) {
+        return NULL;
+    }
+    pthread_cleanup_push(cleanup_buffer, buffer );
+    while(1) {
+        printf("Doing work\n");
+        fflush(stdout);
+        sleep(1);
+    }
+    pthread_cleanup_pop(0);
     return NULL;
 }

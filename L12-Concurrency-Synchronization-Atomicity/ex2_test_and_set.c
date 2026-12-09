@@ -58,11 +58,28 @@ void release( atomic_flag *flag ) {
 void *increment( void *arg );
 
 int main( void ) {
-    /* TODO */
+    pthread_t t1, t2;
+    if (pthread_create(&t1, NULL, increment, NULL) != 0 ||
+         pthread_create(&t2, NULL, increment, NULL) != 0) {
+        perror("pthread_create");
+        return 1;
+    }
+
+    pthread_join(t1, NULL);
+    pthread_join(t2, NULL);
+
+    long expected = 2L * ITERATIONS;
+    printf("expected: %ld, actual: %ld\n", expected, counter);
     return 0;
 }
 
 void *increment( void *arg ) {
-    /* TODO */
+    for (int i = 0; i < ITERATIONS; i++) {
+        while ( !test_and_set( &busy ) ) {
+            /* spin until the lock is acquired */
+        }
+        counter++;
+        release( &busy );
+    }
     return NULL;
 }

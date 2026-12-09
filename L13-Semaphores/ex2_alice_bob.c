@@ -42,12 +42,14 @@
 #define ALICE_WORK_SECONDS 1
 #define BOB_COMMUTE_SECONDS 3
 
+sem_t sem;
+
 void *alice( void *arg ) {
     (void) arg;
     printf( "Alice: working the day shift...\n" );
     sleep( ALICE_WORK_SECONDS );
     printf( "Alice: shift's over, waiting for Bob\n" );
-    /* TODO */
+    sem_wait(&sem);
     printf( "Alice: going home\n" );
     return NULL;
 }
@@ -57,13 +59,13 @@ void *bob( void *arg ) {
     printf( "Bob: commuting...\n" );
     sleep( BOB_COMMUTE_SECONDS );
     printf( "Bob: arrived\n" );
-    /* TODO */
+    sem_post(&sem);
     return NULL;
 }
 
 int main( void ) {
     pthread_t a, b;
-    /* TODO */
+    sem_init(&sem, 0, 0);
     pthread_create( &a, NULL, alice, NULL );
     pthread_create( &b, NULL, bob, NULL );
     pthread_join( a, NULL );

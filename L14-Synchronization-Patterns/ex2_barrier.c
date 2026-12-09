@@ -40,6 +40,8 @@
 
 int count = 0;
 /* TODO: semaphores */
+sem_t barrier;
+sem_t mutex;
 
 void *worker( void *arg ) {
     int id = *(int *) arg;
@@ -47,6 +49,14 @@ void *worker( void *arg ) {
     printf( "thread %d: arrived\n", id );
 
     /* TODO: barrier */
+    sem_wait(&mutex);
+    count++;
+    sem_post(&mutex);
+    if (count == N) {
+        sem_post(&barrier);
+    }
+    sem_wait(&barrier);
+    sem_post(&barrier);
 
     printf( "thread %d: passed the barrier\n", id );
     return NULL;
@@ -55,7 +65,8 @@ void *worker( void *arg ) {
 int main( void ) {
     pthread_t threads[N];
     int ids[N];
-    /* TODO */
+    sem_init(&mutex, 0, 1);
+    sem_init(&barrier, 0, 0);
     for ( int i = 0; i < N; i++ ) {
         ids[i] = i;
         pthread_create( &threads[i], NULL, worker, &ids[i] );
@@ -63,6 +74,7 @@ int main( void ) {
     for ( int i = 0; i < N; i++ ) {
         pthread_join( threads[i], NULL );
     }
-    /* TODO */
+    sem_destroy(&mutex);
+    sem_destroy(&barrier);
     return 0;
 }

@@ -52,7 +52,7 @@ typedef struct single_list {
     single_node_t *head;
     single_node_t *tail;
     int size;
-    /* TODO */
+    sem_t sem;
 } single_list_t;
 
 single_list_t list;
@@ -61,7 +61,7 @@ void single_list_init( single_list_t *list ) {
     list->head = NULL;
     list->tail = NULL;
     list->size = 0;
-    /* TODO */
+    sem_init(&(list->sem), 0, 1);
 }
 
 bool push_front( single_list_t *list, void *obj ) {
@@ -69,6 +69,7 @@ bool push_front( single_list_t *list, void *obj ) {
     if ( tmp == NULL ) {
         return false;
     }
+    sem_wait(&(list->sem));
     tmp->element = obj;
     tmp->next = list->head;
     list->head = tmp;
@@ -76,6 +77,7 @@ bool push_front( single_list_t *list, void *obj ) {
         list->tail = tmp;
     }
     ++(list->size);
+    sem_post(&(list->sem));
     return true;
 }
 
@@ -124,6 +126,7 @@ int main( void ) {
         free( n );
         n = next;
     }
-    /* TODO */
+
+    sem_destroy(&(list.sem));
     return 0;
 }
