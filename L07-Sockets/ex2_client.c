@@ -32,6 +32,25 @@
 #include <netdb.h>
 
 int main( void ) {
-    /* TODO */
+    struct addrinfo hints;
+    struct addrinfo *res;
+
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_INET;
+    hints.ai_socktype = SOCK_STREAM;
+
+    getaddrinfo("localhost", "2520", &hints, &res);
+    int sockfd = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
+    connect(sockfd, res->ai_addr, res->ai_addrlen);
+
+    char buf[64];
+    ssize_t bytes_received = recv(sockfd, buf, sizeof(buf) -1, 0);
+    if (bytes_received >= 0) {
+        buf[bytes_received] = '\0';
+        buf[strcspn( buf, "\r\n" )] = '\0';
+        printf("server says: %s\n", buf);
+    }
+    close(sockfd);
+    freeaddrinfo(res);
     return 0;
 }

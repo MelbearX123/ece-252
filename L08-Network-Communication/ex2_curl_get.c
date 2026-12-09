@@ -35,12 +35,31 @@ int main( int argc, char **argv ) {
         fprintf( stderr, "Usage: %s <url>\n", argv[0] );
         return 1;
     }
-    /* TODO */
+    
+    CURL *curl;
+    CURLcode res;
+    
+    curl_global_init(CURL_GLOBAL_DEFAULT);
+
+    curl = curl_easy_init();
+    int counter;
+
+    curl_easy_setopt(curl, CURLOPT_URL, argv[1]);
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_cb);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &counter);
+
+    res = curl_easy_perform(curl);
+    printf( "downloaded %zu bytes\n", counter );
+    
+    curl_easy_cleanup(curl);
+    curl_global_cleanup();
     return 0;
 }
 
 size_t write_cb( char *ptr, size_t size, size_t nmemb, void *userdata ) {
-    /* TODO */
-    (void) ptr; (void) size; (void) nmemb; (void) userdata;
-    return 0;
+    (void) ptr;
+    size_t total = size * nmemb;
+    size_t *counter = (size_t *) userdata;
+    *counter += total;
+    return total;
 }
