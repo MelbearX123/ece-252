@@ -44,16 +44,17 @@
 #define NUM_ITEMS 20
 
 int buffer[BUFFER_SIZE];
-/* TODO: semaphores */
+sem_t empty;
+sem_t full;
 
 void *producer( void *arg ) {
     (void) arg;
     int pindex = 0;
     for ( int i = 1; i <= NUM_ITEMS; i++ ) {
-        /* TODO */
+        sem_wait(&empty);
         buffer[pindex] = i;
         pindex = ( pindex + 1 ) % BUFFER_SIZE;
-        /* TODO */
+        sem_post(&full);
     }
     return NULL;
 }
@@ -63,11 +64,11 @@ void *consumer( void *arg ) {
     int cindex = 0;
     int total = 0;
     for ( int i = 0; i < NUM_ITEMS; i++ ) {
-        /* TODO */
+        sem_wait(&full);
         int item = buffer[cindex];
         buffer[cindex] = 0;
         cindex = ( cindex + 1 ) % BUFFER_SIZE;
-        /* TODO */
+        sem_post(&empty);
         printf( "consumed %d\n", item );
         total += item;
     }
@@ -77,11 +78,13 @@ void *consumer( void *arg ) {
 
 int main( void ) {
     pthread_t prod, con;
-    /* TODO */
+    sem_init(&empty, 0, BUFFER_SIZE);
+    sem_init(&full, 0, 0);
     pthread_create( &prod, NULL, producer, NULL );
     pthread_create( &con, NULL, consumer, NULL );
     pthread_join( prod, NULL );
     pthread_join( con, NULL );
-    /* TODO */
+    sem_destroy(&empty);
+    sem_destroy(&full);
     return 0;
 }

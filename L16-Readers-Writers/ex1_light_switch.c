@@ -68,16 +68,17 @@ void stop_reading( int ok ) {
 /* ----------------------------------------------------------------- */
 
 int readers = 0;
-/* TODO: your mutex and semaphore */
+sem_t roomEmpty;
+pthread_mutex_t mutex;
 
 void *writer( void *arg ) {
     int id = *(int *) arg;
     for ( int i = 0; i < ROUNDS; i++ ) {
-        /* TODO */
+        sem_wait(&roomEmpty);
         shared.a = id * 1000 + i;
         usleep( 100 );                  /* halfway through the write... */
         shared.b = id * 1000 + i;
-        /* TODO */
+        sem_post(&roomEmpty);
         usleep( 500 );
     }
     return NULL;
@@ -86,13 +87,25 @@ void *writer( void *arg ) {
 void *reader( void *arg ) {
     (void) arg;
     for ( int i = 0; i < ROUNDS; i++ ) {
-        /* TODO */
+        pthread_mutex_lock(&mutex);
+        readers++;
+        if ( readers == 1 ) {
+            sem_wait( &roomEmpty );
+        }
+        pthread_mutex_unlock(&mutex);
         start_reading();
         int a = shared.a;
         usleep( 100 );                  /* halfway through the read... */
         int b = shared.b;
         stop_reading( a == b );
-        /* TODO */
+
+        pthread_mutex_lock( &mutex );
+        readers--;
+        if ( readers == 0 ) {
+            sem_post( &roomEmpty );
+        }
+        pthread_mutex_unlock( &mutex );
+        
         usleep( 100 );
     }
     return NULL;
@@ -102,7 +115,8 @@ int main( void ) {
     pthread_t r[NUM_READERS], w[NUM_WRITERS];
     int ids[NUM_WRITERS];
 
-    /* TODO */
+    sem_init(&roomEmpty, 0, 1);
+    pthread_mutex_init(&mutex, NULL);
 
     for ( int i = 0; i < NUM_WRITERS; i++ ) {
         ids[i] = i + 1;
@@ -117,6 +131,7 @@ int main( void ) {
     printf( "inconsistent reads: %d\n", inconsistent );
     printf( "most readers at once: %d\n", most_reading );
 
-    /* TODO */
+    sem_destroy(&roomEmpty);
+    pthread_mutex_destroy(&mutex);
     return 0;
 }

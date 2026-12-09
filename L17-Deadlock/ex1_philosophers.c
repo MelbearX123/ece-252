@@ -47,10 +47,20 @@
 pthread_mutex_t chopstick[NUM_PHILOSOPHERS];
 
 void pick_up( int left, int right ) {
-    /* TODO: replace this with two-phase locking */
-    pthread_mutex_lock( &chopstick[left] );
-    usleep( 1000 );                         /* reach for the other one... */
-    pthread_mutex_lock( &chopstick[right] );
+    int locked_both = 0;
+    while (locked_both == 0) {
+        int locked1 = pthread_mutex_trylock(&chopstick[left]);
+        usleep( 1000 );       
+        int locked2 = pthread_mutex_trylock(&chopstick[right]);
+
+        if (locked1 != 0 && locked2 == 0) {
+            pthread_mutex_unlock(&chopstick[right]);
+        } else if (locked1 == 0 && locked2 != 0) {
+            pthread_mutex_unlock(&chopstick[left]);
+        } else {
+            locked_both = 1;
+        }
+    }
 }
 
 void put_down( int left, int right ) {

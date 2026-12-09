@@ -59,15 +59,16 @@ void stop_reading( int ok ) {
 /* ----------------------------------------------------------------- */
 
 /* TODO: your rwlock */
+pthread_rwlock_t rwlock;
 
 void *writer( void *arg ) {
     int id = *(int *) arg;
     for ( int i = 0; i < ROUNDS; i++ ) {
-        /* TODO */
+        pthread_rwlock_wrlock(&rwlock);
         shared.a = id * 1000 + i;
         usleep( 100 );                  /* halfway through the write... */
         shared.b = id * 1000 + i;
-        /* TODO */
+        pthread_rwlock_unlock(&rwlock);
         usleep( 500 );
     }
     return NULL;
@@ -76,13 +77,13 @@ void *writer( void *arg ) {
 void *reader( void *arg ) {
     (void) arg;
     for ( int i = 0; i < ROUNDS; i++ ) {
-        /* TODO */
+        pthread_rwlock_rdlock(&rwlock);
         start_reading();
         int a = shared.a;
         usleep( 100 );                  /* halfway through the read... */
         int b = shared.b;
         stop_reading( a == b );
-        /* TODO */
+        pthread_rwlock_unlock(&rwlock);
         usleep( 100 );
     }
     return NULL;
@@ -92,7 +93,7 @@ int main( void ) {
     pthread_t r[NUM_READERS], w[NUM_WRITERS];
     int ids[NUM_WRITERS];
 
-    /* TODO */
+    pthread_rwlock_init(&rwlock, NULL);
 
     for ( int i = 0; i < NUM_WRITERS; i++ ) {
         ids[i] = i + 1;
@@ -107,6 +108,6 @@ int main( void ) {
     printf( "inconsistent reads: %d\n", inconsistent );
     printf( "most readers at once: %d\n", most_reading );
 
-    /* TODO */
+    pthread_rwlock_destroy(&rwlock);
     return 0;
 }
