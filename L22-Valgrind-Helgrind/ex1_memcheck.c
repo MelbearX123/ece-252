@@ -40,15 +40,15 @@
 #define N 5
 
 int *make_squares( int n ) {
-    int *squares = malloc( n * sizeof( int ) );
-    for ( int i = 0; i <= n; i++ ) {
+    int *squares = malloc(n * sizeof( int ) );
+    for ( int i = 0; i < n; i++ ) { //FIX, out of bounds
         squares[i] = i * i;
     }
     return squares;
 }
 
 int sum( int *values, int n ) {
-    int total;
+    int total = 0; //FIX, unitialized total
     for ( int i = 0; i < n; i++ ) {
         total += values[i];
     }
@@ -67,8 +67,9 @@ int main( void ) {
 
     char *name = copy_name( "Valgrind" );
     printf( "name: %s\n", name );
+    free(name); //FIX, free name
 
-    free( squares );
     printf( "first square was %d\n", squares[0] );
+    free( squares ); //FIX, using freed memeory
     return 0;
 }

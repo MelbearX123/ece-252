@@ -40,7 +40,7 @@
 #define ITERATIONS 10000000
 
 long counter = 0;
-/* TODO: mutex */
+pthread_mutex_t mutex;
 
 void *race_increment( void *arg ) {
     (void) arg;
@@ -52,13 +52,19 @@ void *race_increment( void *arg ) {
 
 void *mutex_increment( void *arg ) {
     (void) arg;
-    /* TODO */
+    for (int i = 0; i < ITERATIONS; i++) {
+        pthread_mutex_lock( &mutex );
+        counter++;
+        pthread_mutex_unlock( &mutex );
+    }
     return NULL;
 }
 
 void *atomic_increment( void *arg ) {
     (void) arg;
-    /* TODO */
+    for ( int i = 0; i < ITERATIONS; i++ ) {
+        __sync_add_and_fetch( &counter, 1 );
+    }
     return NULL;
 }
 
@@ -72,7 +78,7 @@ int main( int argc, char **argv ) {
         return 1;
     }
 
-    /* TODO */
+    pthread_mutex_init(&mutex, NULL);
 
     pthread_t a, b;
     pthread_create( &a, NULL, fn, NULL );
@@ -81,6 +87,6 @@ int main( int argc, char **argv ) {
     pthread_join( b, NULL );
     printf( "expected %d, got %ld\n", 2 * ITERATIONS, counter );
 
-    /* TODO */
+    pthread_mutex_destroy(&mutex);
     return 0;
 }

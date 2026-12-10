@@ -86,7 +86,31 @@ int main( void ) {
     }
     printf( "listening on %d and %d\n", PORT_A, PORT_B );
 
-    /* TODO */
-
+    int nfds =  1 + (sock_a > sock_b ? sock_a : sock_b);
+    fd_set s;
+    struct timeval tv;
+    while (1) {
+        tv.tv_sec = TIMEOUT_SEC;
+        tv.tv_usec = 0;
+        FD_ZERO(&s);
+        FD_SET(sock_a, &s);
+        FD_SET(sock_b, &s);
+    
+        int res = select(nfds, &s, NULL, NULL, &tv);
+    
+        if (res == -1) {
+            printf("ERROR\n");
+            break;
+        } else if (res == 0) {
+            printf("Still waiting\n");
+        } else {
+            if (FD_ISSET(sock_a, &s)) {
+                printf("hello from port %d\n", PORT_A);
+            }
+            if (FD_ISSET(sock_b, &s)) {
+                printf("hello from port %d\n", PORT_B);
+            }
+        }
+    }
     return 0;
 }

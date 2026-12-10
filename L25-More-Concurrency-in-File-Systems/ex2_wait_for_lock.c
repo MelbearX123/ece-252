@@ -45,6 +45,40 @@
 #define WORK_SECONDS 5
 
 int main( void ) {
-    /* TODO */
+    int lockFD;
+    bool our_turn = false;
+
+    while ( !our_turn ) {
+        lockFD = open( LOCK_FILE, O_CREAT | O_EXCL | O_WRONLY, 0644 );
+        if ( lockFD == -1 ) {
+            printf( "pid %d: waiting for the lock\n", getpid() );
+            int notifyFD = inotify_init( );
+            int watched = inotify_add_watch( notifyFD, LOCK_FILE, IN_DELETE_SELF );
+            if ( watched == -1 ) {
+                close( notifyFD );
+                continue;
+            }
+
+            int buffer_size = sizeof( struct inotify_event ) + strlen( LOCK_FILE ) + 1;
+            char *event_buffer = malloc( buffer_size );
+            read( notifyFD, event_buffer, buffer_size );
+            free( event_buffer );
+            inotify_rm_watch( notifyFD, watched );
+            close( notifyFD );
+        } else {
+            char *pid = malloc( 32 );
+            memset( pid, 0, 32 );
+            int bytes_of_pid = sprintf( pid, "%d", getpid() );
+            write( lockFD, pid, bytes_of_pid );
+            free( pid );
+            close( lockFD );
+            our_turn = true;
+        }
+    }
+
+    printf( "pid %d: got the lock\n", getpid() );
+    sleep( WORK_SECONDS );
+    remove( LOCK_FILE );
+    printf( "pid %d: released the lock\n", getpid() );
     return 0;
 }

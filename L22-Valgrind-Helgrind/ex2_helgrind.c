@@ -60,9 +60,9 @@ void *a_to_b( void *arg ) {
         pthread_mutex_lock( &lock_b );
         stock_a--;
         stock_b++;
+        moves_done++;
         pthread_mutex_unlock( &lock_b );
         pthread_mutex_unlock( &lock_a );
-        moves_done++;
         usleep( 100 );
     }
     return NULL;
@@ -72,13 +72,13 @@ void *b_to_a( void *arg ) {
     (void) arg;
     usleep( 500000 );           /* start a bit later than a_to_b */
     for ( int i = 0; i < MOVES; i++ ) {
+        pthread_mutex_lock( &lock_a ); //FIX, move lock order
         pthread_mutex_lock( &lock_b );
-        pthread_mutex_lock( &lock_a );
         stock_b--;
         stock_a++;
-        pthread_mutex_unlock( &lock_a );
+        moves_done++;                   //FIX, move inside lock
         pthread_mutex_unlock( &lock_b );
-        moves_done++;
+        pthread_mutex_unlock( &lock_a );
         usleep( 100 );
     }
     return NULL;

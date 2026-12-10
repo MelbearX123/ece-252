@@ -84,6 +84,50 @@ int main( void ) {
     printf( "listening on %d; type lines, or \"quit\"\n", PORT );
 
     /* TODO */
+    struct pollfd pollfds[2];
+    pollfds[0].fd = 0;
+    pollfds[0].events = POLLIN;
+    pollfds[1].fd = listener;
+    pollfds[1].events = POLLIN;
+    int timeout = TIMEOUT_MS;
+    while (1) {
+        int res = poll(pollfds, 2, timeout);
+        if (res == -1) {
+            printf("Error\n");
+            break;
+        } else if (res == 0) {
+            printf("Still waiting...\n");
+        } else {
+            if (pollfds[0].revents & POLLIN) {
+                // the keyboard has something
+                char buf[BUF_SIZE];
+                ssize_t n = read(0, buf, BUF_SIZE - 1);
+                if (n <= 0) {
+                    break;
+                }
+                buf[n] = '\0';
+                if (buf[n-1] == '\n') {
+                    buf[n-1] = '\0';
+                }
+
+                if (strcmp(buf, "quit") == 0) {
+                    break;
+                }
+                printf("You typed: %s\n", buf);
+
+            }
+            if (pollfds[1].revents & POLLIN) {
+                // a client is connecting
+                int fd = accept(listener, NULL, NULL);
+                if (fd != -1) {
+                    char *msg = "hello from the poll server\n";
+                    write(fd, msg, strlen(msg));
+                    close(fd);
+                }
+                printf("Served a client\n");
+            }
+        }
+    }
 
     close( listener );
     return 0;

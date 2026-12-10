@@ -77,8 +77,31 @@ int main( int argc, char **argv ) {
     }
 
     /* TODO */
-    (void) k;
+    struct flock fl;
+    fl.l_type = F_WRLCK;
+    fl.l_start = (off_t)k * RECORD_SIZE;
+    fl.l_whence = SEEK_SET;
+    fl.l_len = RECORD_SIZE;
 
+    if (fcntl(fd, F_SETLK, &fl) != -1) {
+        printf("pid %ld: locked record %d\n", (long)getpid(), k);
+        sleep(HOLD_SECONDS);
+        fl.l_type = F_UNLCK;
+        fl.l_start = (off_t)k * RECORD_SIZE;
+        fl.l_whence = SEEK_SET;
+        fl.l_len = RECORD_SIZE;
+        fcntl(fd, F_SETLK, &fl);
+        printf("Unlocked\n");
+    } else {
+        fl.l_type = F_WRLCK;
+        fl.l_start = (off_t)k * RECORD_SIZE;
+        fl.l_whence = SEEK_SET;
+        fl.l_len = RECORD_SIZE;
+        fcntl(fd, F_GETLK, &fl);
+        printf("pid %ld: record %d is locked by pid %ld\n", (long)getpid(), k, (long)fl.l_pid);
+        close(fd);
+        return 1;
+    }
     close( fd );
     return 0;
 }

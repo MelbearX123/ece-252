@@ -49,11 +49,15 @@
 int shared = 0;
 
 void lock( void ) {
-    /* TODO */
+    while ( rename( LOCK_NAME, LOCKED_NAME ) != 0 ) {
+        /* keep trying until LOCK_NAME is atomically renamed to LOCKED_NAME */
+    }
 }
 
 void unlock( void ) {
-    /* TODO */
+    if ( rename( LOCKED_NAME, LOCK_NAME ) != 0 ) {
+        perror( "unlock rename" );
+    }
 }
 
 void *worker( void *arg ) {
@@ -67,7 +71,11 @@ void *worker( void *arg ) {
 }
 
 int main( void ) {
-    /* TODO: create the lock file */
+    int res = open(LOCK_NAME, O_CREAT | O_EXCL | O_WRONLY, 0644);
+    if (res == -1) {
+        printf("Error, cant create lock file\n");
+        return 1;
+    }
 
     pthread_t threads[NUM_THREADS];
     for ( int i = 0; i < NUM_THREADS; i++ ) {
@@ -78,6 +86,8 @@ int main( void ) {
     }
     printf( "expected %d, got %d\n", NUM_THREADS * INCREMENTS, shared );
 
-    /* TODO: clean up */
+    close(res);
+    remove(LOCK_NAME);
+    remove(LOCKED_NAME);
     return 0;
 }

@@ -41,10 +41,20 @@
 #define N 5
 
 int count = 0;
-/* TODO: mutex and condition variable */
+pthread_mutex_t mutex;
+pthread_cond_t cv;
 
 void barrier( void ) {
-    /* TODO */
+    pthread_mutex_lock(&mutex);
+    count++;
+    if (count == N) {
+        pthread_cond_broadcast(&cv);
+    } else {
+        while(count < N) {
+            pthread_cond_wait(&cv, &mutex);
+        }
+    }
+    pthread_mutex_unlock(&mutex);
 }
 
 void *worker( void *arg ) {
@@ -59,7 +69,8 @@ void *worker( void *arg ) {
 int main( void ) {
     pthread_t threads[N];
     int ids[N];
-    /* TODO */
+    pthread_mutex_init(&mutex, NULL);
+    pthread_cond_init(&cv, NULL);
     for ( int i = 0; i < N; i++ ) {
         ids[i] = i;
         pthread_create( &threads[i], NULL, worker, &ids[i] );
@@ -67,6 +78,7 @@ int main( void ) {
     for ( int i = 0; i < N; i++ ) {
         pthread_join( threads[i], NULL );
     }
-    /* TODO */
+    pthread_mutex_destroy(&mutex);
+    pthread_cond_destroy(&cv);
     return 0;
 }

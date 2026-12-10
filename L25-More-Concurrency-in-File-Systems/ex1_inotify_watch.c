@@ -43,6 +43,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <limits.h>
+#include <string.h>
 #include <sys/inotify.h>
 
 #define MAX_EVENTS 10
@@ -54,7 +55,34 @@ int main( int argc, char **argv ) {
         return 1;
     }
 
-    /* TODO */
+    int fd = inotify_init();
+    int wd = inotify_add_watch(fd, argv[1], IN_CREATE| IN_DELETE| IN_MODIFY);
+    char *event_buffer = malloc(BUF_SIZE);
+
+    size_t len = read(fd, event_buffer, BUF_SIZE);
+
+    int i = 0;
+    while (i < len) {
+        struct inotify_event *event = (struct inotify_event *) &event_buffer[i];
+
+        // event->mask  -> what happened (check it with &)
+        // event->name  -> the file name (only there if event->len > 0)
+        if (event->mask & IN_CREATE) {
+            printf("created:  %s\n", event->name);
+        }
+        if (event->mask & IN_DELETE) {
+            printf("deleted:  %s\n", event->name);
+        }
+        if (event->mask & IN_MODIFY) {
+            printf("modified:  %s\n", event->name);
+        }
+
+        i += sizeof(struct inotify_event) + event->len;   // jump to the next event
+    }
+
+    free(event_buffer);
+    inotify_rm_watch(fd, wd);
+    close(fd);
 
     return 0;
 }
