@@ -82,8 +82,9 @@ void *thread_q( void *arg ) {
 
 void *watchdog( void *arg ) {
     (void) arg;
-    /* TODO */
-    return NULL;
+    sleep(TIMEOUT);
+    printf("watchdog: no progress after %d s, assuming deadlock\n", TIMEOUT);
+    exit(EXIT_FAILURE);
 }
 
 int main( int argc, char **argv ) {
@@ -91,12 +92,15 @@ int main( int argc, char **argv ) {
         safe_order = 1;
     }
 
-    pthread_t p, q;
-    /* TODO: start the watchdog */
+    pthread_t p, q, wd;
+    pthread_create(&wd, NULL, watchdog, NULL);
     pthread_create( &p, NULL, thread_p, NULL );
     pthread_create( &q, NULL, thread_q, NULL );
     pthread_join( p, NULL );
     pthread_join( q, NULL );
-    /* TODO: stop the watchdog */
+
+    pthread_cancel(wd);
+    pthread_join(wd, NULL);
+    printf("job finished, watchdog cancelled\n");
     return 0;
 }

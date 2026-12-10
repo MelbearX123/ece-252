@@ -72,29 +72,44 @@ void cut_hair( void ) {
 /* ----------------------------------------------------------------- */
 
 int customers = 0;
-/* TODO: your mutex and semaphores */
+sem_t mutex;
+sem_t barber_s;
+sem_t customer_s;
 
 void *customer( void *arg ) {
     int id = *(int *) arg;
-    /* TODO */
-    (void) id;
+    sem_wait(&mutex);
+    if (customers == CHAIRS + 1) {
+        sem_post(&mutex);
+        turned_away(id);
+        return NULL;
+    }
+    customers++;
+    sem_post(&mutex);
+    sem_post(&customer_s);
+    get_hair_cut(id);
+    sem_wait(&mutex);
+    customers--;
+    sem_post(&mutex);
     return NULL;
 }
 
 void *barber( void *arg ) {
     (void) arg;
     while ( 1 ) {
-        /* TODO */
+        sem_wait(&customer_s);
+        sem_post(&barber_s);
         cut_hair();
     }
-    return NULL;
 }
 
 int main( void ) {
     pthread_t b, c[NUM_CUSTOMERS];
     int ids[NUM_CUSTOMERS];
 
-    /* TODO */
+    sem_init(&mutex, 0, 1);
+    sem_init(&barber_s, 0, 0);
+    sem_init(&customer_s, 0, 0);
 
     pthread_create( &b, NULL, barber, NULL );
     for ( int i = 0; i < NUM_CUSTOMERS; i++ ) {
@@ -111,6 +126,8 @@ int main( void ) {
     printf( "haircuts: %d, turned away: %d, total: %d (should be %d)\n",
             haircuts, turned, haircuts + turned, NUM_CUSTOMERS );
 
-    /* TODO */
+    sem_destroy(&mutex);
+    sem_destroy(&barber_s);
+    sem_destroy(&customer_s);
     return 0;
 }

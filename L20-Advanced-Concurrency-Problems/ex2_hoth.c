@@ -74,20 +74,38 @@ void launch( int is_transport, int id ) {
 
 int fighters = 0;
 int transports = 0;
-/* TODO: your mutex and queues */
+sem_t fighter_queue;
+sem_t transport_queue;
+sem_t mutex;
 
 void *fighter( void *arg ) {
     int id = *(int *) arg;
-    /* TODO */
+    sem_wait(&mutex);
+    if (transports > 0) {
+        transports--;
+        sem_post(&transport_queue);
+    } else {
+        fighters++;
+        sem_post(&mutex);
+        sem_wait(&fighter_queue);
+    }
     launch( 0, id );
     return NULL;
 }
 
 void *transport( void *arg ) {
     int id = *(int *) arg;
-    /* TODO */
+    sem_wait(&mutex);
+    if (fighters > 0) {
+        fighters--;
+        sem_post(&fighter_queue);
+    } else {
+        transports++;
+        sem_post(&mutex);
+        sem_wait(&transport_queue);
+    }
     launch( 1, id );
-    /* TODO */
+    sem_post(&mutex);
     return NULL;
 }
 
@@ -96,6 +114,9 @@ int main( void ) {
     int ids[GROUPS];
 
     /* TODO */
+    sem_init(&fighter_queue, 0, 0);
+    sem_init(&transport_queue, 0, 0);
+    sem_init(&mutex, 0, 1);
 
     for ( int i = 0; i < GROUPS; i++ ) {
         ids[i] = i;
@@ -120,6 +141,8 @@ int main( void ) {
             fighters_launched, transports_launched, GROUPS );
     printf( "transports on the pad at once: %d\n", collisions );
 
-    /* TODO */
+    sem_destroy(&fighter_queue);
+    sem_destroy(&transport_queue);
+    sem_destroy(&mutex);
     return 0;
 }

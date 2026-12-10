@@ -52,16 +52,27 @@ typedef struct {
 account_t accounts[2];
 
 void transfer( account_t *from, account_t *to, int amount ) {
-    /* TODO: lock in a fixed order instead */
-    pthread_mutex_lock( &from->lock );
-    usleep( 100 );                          /* look up the other account... */
-    pthread_mutex_lock( &to->lock );
+    if (from->id < to->id) {
+        pthread_mutex_lock( &from->lock );
+        usleep( 100 );                    
+        pthread_mutex_lock( &to->lock );
+    } else {
+        pthread_mutex_lock( &to->lock );
+        usleep( 100 );                    
+        pthread_mutex_lock( &from->lock );
+    }
 
     from->balance -= amount;
     to->balance += amount;
 
-    pthread_mutex_unlock( &to->lock );
-    pthread_mutex_unlock( &from->lock );
+
+    if (from->id < to->id) {
+        pthread_mutex_unlock( &to->lock );
+        pthread_mutex_unlock( &from->lock );
+    } else {
+        pthread_mutex_unlock( &from->lock );
+        pthread_mutex_unlock( &to->lock );
+    }
 }
 
 void *zero_to_one( void *arg ) {
