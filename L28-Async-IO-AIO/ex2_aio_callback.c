@@ -90,7 +90,7 @@ int main( int argc, char **argv ) {
     sem_init( &done, 0, 0 );
 
     for ( int i = 0; i < 2; i++ ) {
-        memset( &jobs[i], 0, sizeof( read_job_t ) );   /* zeroes buffer AND cb */
+        memset( &jobs[i], 0, sizeof( read_job_t ) );
         jobs[i].name = argv[i + 1];
         jobs[i].fd = open( argv[i + 1], O_RDONLY );
         if ( jobs[i].fd == -1 ) {
