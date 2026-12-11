@@ -65,7 +65,85 @@ size_t discard_cb( char *ptr, size_t size, size_t nmemb, void *userdata ) {
     return size * nmemb;
 }
 
+static CURL *add_transfer( CURLM *cm, const char *url ) {
+    CURL *eh = curl_easy_init();
+    if ( !eh ) {
+        return NULL;
+    }
+    curl_easy_setopt( eh, CURLOPT_URL, url );
+    curl_easy_setopt( eh, CURLOPT_HEADER, 0L );
+    curl_easy_setopt( eh, CURLOPT_WRITEFUNCTION, discard_cb );
+    curl_easy_setopt( eh, CURLOPT_WRITEDATA, NULL );
+    curl_easy_setopt( eh, CURLOPT_PRIVATE, url );
+    curl_multi_add_handle( cm, eh );
+    return eh;
+}
+
 int main( void ) {
-    /* TODO */
+    CURLM *cm = NULL;
+    int still_running = 0;
+    int msgs_left = 0;
+    int next_idx = 0;
+    int completed = 0;
+    CURLMsg *m = NULL;
+
+    curl_global_init(CURL_GLOBAL_ALL);
+    cm = curl_multi_init();
+
+    while ( next_idx < MAX_ACTIVE && next_idx < NUM_URLS ) {
+        if ( add_transfer( cm, urls[next_idx] ) != NULL ) {
+            printf( "started: %s\n", urls[next_idx] );
+            next_idx++;
+        }
+    }
+
+    curl_multi_perform(cm, &still_running);
+
+    do {
+        /* 1. sleep until one of the transfers has activity (or timeout) */
+        int numfds = 0;
+        CURLMcode res = curl_multi_wait(cm, NULL, 0, MAX_WAIT_MSECS, &numfds);
+        if (res != CURLM_OK) {
+            fprintf(stderr, "error: curl_multi_wait() returned %d\n", res);
+            break;
+        }
+
+        /* 2. move the transfers along (this also starts newly added ones) */
+        curl_multi_perform(cm, &still_running);
+
+        /* 3. handle anything that finished, and refill the window */
+        while ((m = curl_multi_info_read(cm, &msgs_left))) {
+            if (m->msg == CURLMSG_DONE) {
+                CURL *done_eh = m->easy_handle;
+                const char *url = NULL;
+                curl_easy_getinfo(done_eh, CURLINFO_PRIVATE, &url);
+
+                if (m->data.result == CURLE_OK) {
+                    long status = 0;
+                    curl_easy_getinfo(done_eh, CURLINFO_RESPONSE_CODE, &status);
+                    printf( "done: %s (HTTP %ld)\n", url ? url : "", status );
+                } else {
+                    printf( "failed: %s (%s)\n",
+                        url ? url : "",
+                        curl_easy_strerror( m->data.result ) );
+                }
+
+                curl_multi_remove_handle( cm, done_eh );
+                curl_easy_cleanup( done_eh );
+                completed++;
+
+                if (next_idx < NUM_URLS) {
+                    if (add_transfer( cm, urls[next_idx] ) != NULL) {
+                        printf( "started: %s\n", urls[next_idx] );
+                        next_idx++;
+                        curl_multi_perform( cm, &still_running );
+                    }
+                }
+            }
+        }
+    } while (completed < NUM_URLS);
+
+    curl_multi_cleanup(cm);
+    curl_global_cleanup();
     return 0;
 }

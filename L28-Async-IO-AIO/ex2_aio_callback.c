@@ -57,11 +57,28 @@ typedef struct {
     struct aiocb cb;
 } read_job_t;
 
-/* TODO: anything else shared */
+sem_t done;    /* each callback posts once; main waits twice */
 
 void on_complete( union sigval value ) {
-    /* TODO */
-    (void) value;
+    /* we stored a read_job_t * in sival_ptr, so take it back out */
+    read_job_t *job = value.sival_ptr;
+
+    if ( aio_error( &job->cb ) != 0 ) {
+        printf( "%s: read failed: %s\n", job->name, strerror( aio_error( &job->cb ) ) );
+    } else {
+        ssize_t bytes = aio_return( &job->cb );
+
+        /* cut the text off at the first newline -> just the first line */
+        for ( int i = 0; job->buffer[i] != '\0'; i++ ) {
+            if ( job->buffer[i] == '\n' ) {
+                job->buffer[i] = '\0';
+                break;
+            }
+        }
+        printf( "%s: %zd bytes, first line: %s\n", job->name, bytes, job->buffer );
+    }
+
+    sem_post( &done );    /* tell main this one is finished */
 }
 
 int main( int argc, char **argv ) {
@@ -70,9 +87,35 @@ int main( int argc, char **argv ) {
         return 1;
     }
     read_job_t jobs[2];
+    sem_init( &done, 0, 0 );
 
-    /* TODO */
-    (void) jobs;
+    for ( int i = 0; i < 2; i++ ) {
+        memset( &jobs[i], 0, sizeof( read_job_t ) );   /* zeroes buffer AND cb */
+        jobs[i].name = argv[i + 1];
+        jobs[i].fd = open( argv[i + 1], O_RDONLY );
+        if ( jobs[i].fd == -1 ) {
+            perror( argv[i + 1] );
+            return 1;
+        }
 
+        jobs[i].cb.aio_buf = jobs[i].buffer;
+        jobs[i].cb.aio_fildes = jobs[i].fd;
+        jobs[i].cb.aio_nbytes = MAX_SIZE;
+        jobs[i].cb.aio_offset = 0;
+        jobs[i].cb.aio_sigevent.sigev_notify = SIGEV_THREAD;
+        jobs[i].cb.aio_sigevent.sigev_notify_function = on_complete;
+        jobs[i].cb.aio_sigevent.sigev_value.sival_ptr = &jobs[i];
+    }
+
+    aio_read( &jobs[0].cb );
+    aio_read( &jobs[1].cb );
+
+    sem_wait( &done );
+    sem_wait( &done );
+
+    for ( int i = 0; i < 2; i++ ) {
+        close( jobs[i].fd );
+    }
+    sem_destroy( &done );
     return 0;
 }

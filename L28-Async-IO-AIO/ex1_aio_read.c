@@ -57,7 +57,38 @@ int main( int argc, char **argv ) {
         return 1;
     }
 
-    /* TODO */
+    int count = 0;
+    char *buf = malloc(MAX_SIZE);
+    memset(buf, 0, MAX_SIZE);
+
+    int fd = open(argv[1], O_RDONLY);
+    if (fd == -1) {
+        perror("open");
+        free(buf);
+        return 1;
+    }
+    struct aiocb cb;
+    memset(&cb, 0, sizeof(struct aiocb));
+    cb.aio_nbytes = MAX_SIZE;
+    cb.aio_fildes = fd;
+    cb.aio_offset = 0;
+    cb.aio_buf = buf;
+    aio_read(&cb);
+
+    while (aio_error(&cb) == EINPROGRESS) {
+        do_other_work();
+        count++;
+    }
+    if (aio_error(&cb) == 0) {
+        size_t bytes_read = aio_return(&cb);
+        printf("did other work %d times while reading\n", count);
+        printf("read %zd bytes\n", bytes_read);
+        printf("%s\n", buf);
+    } else {
+        /* aio_error gives back an errno-style number (ENOENT, EBADF, ...),
+           and strerror turns it into a readable message */
+        printf("read failed: %s\n", strerror(aio_error(&cb)));
+    }
 
     return 0;
 }

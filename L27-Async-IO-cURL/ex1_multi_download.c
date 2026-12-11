@@ -77,7 +77,68 @@ int main( void ) {
         transfers[i].bytes = 0;
     }
 
-    /* TODO */
+    CURLM *cm = NULL;
+    CURL *eh = NULL;
+    CURLMsg *msg = NULL;
+    int still_running = 0;
+    int messages_left = 0;
+    long http_status_code;
+
+    /* --- 1. setup: one easy handle per URL, all added to the multi --- */
+    curl_global_init(CURL_GLOBAL_ALL);
+    cm = curl_multi_init();
+    for (size_t i = 0; i < NUM_URLS; i++) {
+        eh = curl_easy_init();
+        curl_easy_setopt(eh, CURLOPT_URL, urls[i]);
+        curl_easy_setopt(eh, CURLOPT_HEADER, 0L);
+        curl_easy_setopt(eh, CURLOPT_WRITEFUNCTION, write_cb);
+        curl_easy_setopt(eh, CURLOPT_WRITEDATA, &transfers[i]);
+        curl_easy_setopt(eh, CURLOPT_PRIVATE, &transfers[i]);
+        curl_multi_add_handle(cm, eh);
+    }
+
+    /* --- 2. run: perform (non-blocking), wait, perform, wait, ... --- */
+    curl_multi_perform(cm, &still_running);
+
+    do {
+        int numfds = 0;
+        int res = curl_multi_wait(cm, NULL, 0, MAX_WAIT_MSECS, &numfds);
+        if (res != CURLM_OK) {
+            fprintf(stderr, "error: curl_multi_wait() returned %d\n", res);
+            return EXIT_FAILURE;
+        }
+        curl_multi_perform(cm, &still_running);
+        printf("still running: %d\n", still_running);
+    } while (still_running);
+
+    /* --- 3. results: one CURLMsg per finished transfer --- */
+    while ((msg = curl_multi_info_read(cm, &messages_left)) != NULL) {
+        if (msg->msg != CURLMSG_DONE) {
+            continue;
+        }
+        eh = msg->easy_handle;
+
+        transfer_t *t = NULL;
+        curl_easy_getinfo(eh, CURLINFO_PRIVATE, &t);   /* get our pointer back */
+
+        CURLcode result = msg->data.result;
+        if (result != CURLE_OK) {
+            /* the transfer itself failed (no connection, bad host, ...) */
+            printf("FAILED   %s  (%s)\n", t->url, curl_easy_strerror(result));
+        } else {
+            /* transfer worked; now what did the SERVER say? */
+            curl_easy_getinfo(eh, CURLINFO_RESPONSE_CODE, &http_status_code);
+            printf("%ld %s  %s  (%zu bytes)\n", http_status_code,
+                   http_status_code == 200 ? "OK " : "   ", t->url, t->bytes);
+        }
+
+        curl_multi_remove_handle(cm, eh);   /* remove first... */
+        curl_easy_cleanup(eh);              /* ...then free */
+    }
+
+    /* --- 4. cleanup --- */
+    curl_multi_cleanup(cm);
+    curl_global_cleanup();
 
     return 0;
 }
