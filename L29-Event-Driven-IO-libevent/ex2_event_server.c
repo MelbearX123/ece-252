@@ -78,7 +78,32 @@ int make_listener( int port ) {
     return sock;
 }
 
-/* TODO: callback, and anything it needs */
+struct event_base *base;
+int served = 0;
+int port_a = PORT_A;
+int port_b = PORT_B;
+
+void on_connect( evutil_socket_t fd, short what, void *arg ) {
+    (void) what;
+    int port = *(int *) arg;
+
+    int client = accept( fd, NULL, NULL );
+    if ( client == -1 ) {
+        perror( "accept" );
+        return;
+    }
+
+    char msg[64];
+    int len = sprintf( msg, "hello from port %d\n", port );
+    write( client, msg, len );
+    close( client );
+
+    served++;
+    printf( "served client %d on port %d\n", served, port );
+    if ( served >= MAX_CLIENTS ) {
+        event_base_loopbreak( base );
+    }
+}
 
 int main( void ) {
     int sock_a = make_listener( PORT_A );
@@ -87,7 +112,19 @@ int main( void ) {
         return 1;
     }
 
-    /* TODO */
+    base = event_base_new();
+    printf( "using backend: %s\n", event_base_get_method( base ) );
+
+    struct event *ev_a = event_new( base, sock_a, EV_READ | EV_PERSIST, on_connect, &port_a );
+    struct event *ev_b = event_new( base, sock_b, EV_READ | EV_PERSIST, on_connect, &port_b );
+    event_add( ev_a, NULL );
+    event_add( ev_b, NULL );
+
+    event_base_dispatch( base );
+
+    event_free( ev_a );
+    event_free( ev_b );
+    event_base_free( base );
 
     close( sock_a );
     close( sock_b );

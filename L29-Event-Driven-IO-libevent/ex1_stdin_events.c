@@ -47,12 +47,45 @@
 #define BUF_SIZE 256
 
 void on_stdin( evutil_socket_t fd, short what, void *arg ) {
-    /* TODO */
-    (void) fd; (void) what; (void) arg;
+    struct event_base *base = arg;
+
+    if ( what & EV_TIMEOUT ) {
+        printf( "(nothing typed for %d seconds)\n", TIMEOUT_SEC );
+    }
+
+    if ( what & EV_READ ) {
+        char buf[BUF_SIZE];
+        ssize_t n = read( fd, buf, BUF_SIZE - 1 );
+
+        if ( n <= 0 ) {
+            event_base_loopbreak( base );
+            return;
+        }
+        buf[n] = '\0';
+        if ( buf[n-1] == '\n' ) {
+            buf[n-1] = '\0';
+        }
+
+        if ( strcmp( buf, "quit" ) == 0 ) {
+            event_base_loopbreak( base );
+        } else {
+            printf( "you typed: %s\n", buf );
+        }
+    }
 }
 
 int main( void ) {
-    /* TODO */
+    struct event_base *base = event_base_new();
+    printf("using backend: %s\n", event_base_get_method(base));
+    struct event *ev1 = event_new(base, 0, EV_TIMEOUT | EV_READ | EV_PERSIST, on_stdin, (char *) "Event");
+
+    struct timeval five = {TIMEOUT_SEC, 0};
+    event_add(ev1, &five);
+    event_base_dispatch(base);
+
+    event_free(ev1);
+    event_base_free(base);
     printf( "bye\n" );
+    libevent_global_shutdown();
     return 0;
 }
